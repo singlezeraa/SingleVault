@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-// ⚠️ TROQUE pelo seu e-mail de contato como controlador dos dados (LGPD).
-const CONTATO = 'seu-email@exemplo.com';
+// E-mail de contato do controlador dos dados (LGPD).
+const CONTATO = 'vbsingle@proton.me';
 const ATUALIZADO = '26/12/2026';
 
 export function PrivacyContent() {
