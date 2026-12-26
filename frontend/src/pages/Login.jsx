@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { PrivacyLink } from '../components/Privacy.jsx';
 
 export default function Login({ onNavigateToRegister }) {
   const { login } = useAuth();
@@ -46,6 +47,7 @@ export default function Login({ onNavigateToRegister }) {
           </button>
         </form>
         <p className="auth-switch">Não tem conta? <a href="#" onClick={e => { e.preventDefault(); onNavigateToRegister(); }}>Criar conta</a></p>
+        <p className="auth-switch" style={{ marginTop: 8 }}><PrivacyLink /></p>
       </div>
     </div>
   );

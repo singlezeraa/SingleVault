@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { PrivacyLink } from '../components/Privacy.jsx';
 
 export default function Register({ onNavigateToLogin }) {
   const { register } = useAuth();
   const [form, setForm] = useState({ name: '', username: '', password: '', password2: '' });
+  const [aceite, setAceite] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
@@ -12,7 +14,9 @@ export default function Register({ onNavigateToLogin }) {
     e.preventDefault();
     setError('');
     if (form.password !== form.password2) { setError('As senhas não conferem.'); return; }
-    if (form.password.length < 6) { setError('A senha deve ter pelo menos 6 caracteres.'); return; }
+    if (form.password.length < 8) { setError('A senha deve ter pelo menos 8 caracteres.'); return; }
+    if (!/[a-zA-Z]/.test(form.password) || !/[0-9]/.test(form.password)) { setError('Use ao menos uma letra e um número na senha.'); return; }
+    if (!aceite) { setError('É preciso aceitar a Política de Privacidade para criar a conta.'); return; }
     setLoading(true);
     try {
       await register(form.username, form.name, form.password);
@@ -46,7 +50,7 @@ export default function Register({ onNavigateToLogin }) {
           <div className="form-group" style={{ marginTop: 14 }}>
             <label>Senha</label>
             <div className="pass-wrap">
-              <input type={showPass ? 'text' : 'password'} placeholder="Mínimo 6 caracteres" value={form.password} onChange={f('password')} />
+              <input type={showPass ? 'text' : 'password'} placeholder="Mínimo 8 caracteres, com letra e número" value={form.password} onChange={f('password')} />
               <button type="button" className="pass-toggle" onClick={() => setShowPass(s => !s)}>{showPass ? '🙈' : '👁'}</button>
             </div>
           </div>
@@ -56,7 +60,11 @@ export default function Register({ onNavigateToLogin }) {
               <input type={showPass ? 'text' : 'password'} placeholder="Repita a senha" value={form.password2} onChange={f('password2')} />
             </div>
           </div>
-          <button type="submit" className="btn btn-primary btn-full" style={{ marginTop: 22 }} disabled={loading}>
+          <label className="consent">
+            <input type="checkbox" checked={aceite} onChange={e => setAceite(e.target.checked)} />
+            <span>Li e aceito a <PrivacyLink />.</span>
+          </label>
+          <button type="submit" className="btn btn-primary btn-full" style={{ marginTop: 18 }} disabled={loading}>
             {loading ? 'Criando...' : 'Criar Conta'}
           </button>
         </form>

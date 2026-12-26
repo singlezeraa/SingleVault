@@ -426,6 +426,28 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); min-
 /* ═══════════════ BALANÇO (ações) ═══════════════ */
 .balanco-actions { display:flex; gap:10px; }
 
+/* ═══════════════ CONSENTIMENTO / LEGAL (LGPD) ═══════════════ */
+.consent { display:flex; align-items:flex-start; gap:9px; margin-top:16px; font-size:13px; color:var(--text2); cursor:pointer; line-height:1.5; }
+.consent input { width:17px; height:17px; margin-top:1px; flex-shrink:0; accent-color:var(--accent); cursor:pointer; }
+.consent a { color:var(--accent); text-decoration:none; }
+.consent a:hover { text-decoration:underline; }
+
+.legal-modal { max-width:620px; max-height:85vh; display:flex; flex-direction:column; }
+.legal-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.legal-body { overflow-y:auto; margin:14px 0; padding-right:6px; }
+.legal { font-size:13.5px; color:var(--text2); line-height:1.65; }
+.legal h4 { color:var(--text); font-size:14px; margin:16px 0 6px; }
+.legal p { margin-bottom:8px; }
+.legal ul { margin:0 0 8px 20px; }
+.legal li { margin-bottom:5px; }
+.legal strong { color:var(--text); }
+.legal-updated { font-size:12px; color:var(--text3); font-style:italic; }
+
+/* ═══════════════ ZONA DE RISCO (excluir conta) ═══════════════ */
+.danger-zone { border:1px solid var(--red); background:var(--red-dim); border-radius:var(--radius-sm); padding:16px; margin-bottom:8px; }
+.danger-title { color:var(--red); font-weight:600; font-size:13px; margin-bottom:6px; }
+.danger-text { font-size:12.5px; color:var(--text2); margin-bottom:14px; line-height:1.5; }
+
 /* ═══════════════ IMPRESSÃO / PDF ═══════════════ */
 @media print {
   .sidebar, .sidebar-backdrop, .menu-toggle, .topbar-right, .toolbar,

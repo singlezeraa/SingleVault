@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useTheme } from './UI.jsx';
+import { useTheme, ConfirmModal, useToast } from './UI.jsx';
+import { PrivacyLink } from './Privacy.jsx';
+import { deleteMinhaConta } from '../data.js';
 import { monthLabel, curMonthKey } from '../utils.js';
 
 const NAV = [
@@ -17,6 +20,15 @@ const NAV = [
 export default function Sidebar({ currentPage, onNavigate, activeMonth, months, onMonthChange, open }) {
   const { user, logout, isAdmin } = useAuth();
   const { theme, toggle } = useTheme();
+  const toast = useToast();
+  const [acct, setAcct] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
+
+  const excluirConta = async () => {
+    setConfirmDel(false);
+    try { await deleteMinhaConta(); toast('Conta e dados excluídos.'); }
+    catch { toast('Erro ao excluir. Rodou o security_v3.sql no Supabase?', 'error'); }
+  };
 
   return (
     <aside className={`sidebar ${open ? 'open' : ''}`}>
@@ -65,6 +77,11 @@ export default function Sidebar({ currentPage, onNavigate, activeMonth, months, 
               {user?.role === 'admin' ? 'admin' : 'usuário'}
             </span>
           </div>
+          <button className="logout-btn" onClick={() => setAcct(true)} title="Minha conta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" width="16" height="16">
+              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+            </svg>
+          </button>
           <button className="logout-btn" onClick={logout} title="Sair">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" width="16" height="16">
               <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/>
@@ -72,6 +89,26 @@ export default function Sidebar({ currentPage, onNavigate, activeMonth, months, 
           </button>
         </div>
       </div>
+
+      {acct && (
+        <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setAcct(false)}>
+          <div className="modal">
+            <h3>Minha conta</h3>
+            <p style={{ marginBottom: 8 }}>{user?.name || user?.username} · @{user?.username}</p>
+            <p style={{ marginBottom: 20 }}><PrivacyLink /></p>
+            <div className="danger-zone">
+              <div className="danger-title">Zona de risco</div>
+              <p className="danger-text">Excluir a conta remove permanentemente todos os seus lançamentos, orçamentos e dados. Esta ação não pode ser desfeita.</p>
+              <button className="btn btn-danger" onClick={() => { setAcct(false); setConfirmDel(true); }}>Excluir minha conta e dados</button>
+            </div>
+            <div className="modal-actions"><button className="btn btn-outline" onClick={() => setAcct(false)}>Fechar</button></div>
+          </div>
+        </div>
+      )}
+
+      <ConfirmModal open={confirmDel} title="Excluir conta" confirmLabel="Excluir tudo"
+        message="Tem certeza? Sua conta e TODOS os dados serão apagados permanentemente. Não há como recuperar."
+        onConfirm={excluirConta} onCancel={() => setConfirmDel(false)} />
     </aside>
   );
 }

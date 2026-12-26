@@ -427,7 +427,7 @@ export function Usuarios({ currentUserId }) {
   const submit = async e => {
     e.preventDefault();
     if (!form.nome||!form.username||!form.password){toast('Preencha todos os campos.','error');return;}
-    if (form.password.length < 6){toast('Senha deve ter ao menos 6 caracteres.','error');return;}
+    if (form.password.length < 8){toast('Senha deve ter ao menos 8 caracteres.','error');return;}
     setLoading(true);
     try {
       const email = `${form.username}@singlevault.local`;
@@ -487,7 +487,7 @@ export function Usuarios({ currentUserId }) {
         <form className="form-grid" onSubmit={submit}>
           <div className="form-group"><label>Nome completo</label><input value={form.nome} onChange={f('nome')} placeholder="Nome do usuário" required /></div>
           <div className="form-group"><label>Usuário (login)</label><input value={form.username} onChange={f('username')} placeholder="nome_de_usuario" required /></div>
-          <div className="form-group"><label>Senha</label><input type="password" value={form.password} onChange={f('password')} placeholder="Mínimo 6 caracteres" required /></div>
+          <div className="form-group"><label>Senha</label><input type="password" value={form.password} onChange={f('password')} placeholder="Mínimo 8 caracteres" required /></div>
           <div className="form-group"><label>Cargo</label><select value={form.role} onChange={f('role')}><option value="usuario">👤 Usuário</option><option value="admin">🛡️ Administrador</option></select></div>
           <div className="form-full form-actions"><button type="submit" className="btn btn-primary" disabled={loading}>{loading?'Criando...':'Adicionar Usuário'}</button></div>
         </form>

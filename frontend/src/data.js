@@ -225,6 +225,17 @@ export async function autoApply(userId, monthKey) {
   for (const r of receitasFixas) await applyReceitaFixaToMonth(userId, r, monthKey);
 }
 
+// ─── CONTA DO PRÓPRIO USUÁRIO (LGPD) ────────────────────────
+
+// Exclui permanentemente a conta e TODOS os dados do usuário logado.
+// Usa a função RPC delete_own_account (SECURITY DEFINER) definida em
+// supabase/security_v3.sql, que apaga os dados e o usuário em auth.users.
+export async function deleteMinhaConta() {
+  const { error } = await supabase.rpc('delete_own_account');
+  if (error) throw error;
+  await supabase.auth.signOut();
+}
+
 // ─── USUÁRIOS (admin) ───────────────────────────────────────
 
 export async function getUsuarios() {
