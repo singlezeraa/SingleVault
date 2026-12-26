@@ -8,7 +8,7 @@ import {
 } from '../data.js';
 import { supabase } from '../supabase.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { fmt, fmtDate, todayStr, CATS, curMonthKey, addMonths, monthLabel } from '../utils.js';
+import { fmt, fmtDate, todayStr, CATS, curMonthKey, addMonths, monthLabel, isWeakPassword } from '../utils.js';
 import { ConfirmModal, useToast, MoneyInput } from '../components/UI.jsx';
 
 // ─── FIXOS ───────────────────────────────────────────────────
@@ -428,6 +428,8 @@ export function Usuarios({ currentUserId }) {
     e.preventDefault();
     if (!form.nome||!form.username||!form.password){toast('Preencha todos os campos.','error');return;}
     if (form.password.length < 8){toast('Senha deve ter ao menos 8 caracteres.','error');return;}
+    if (!/[a-zA-Z]/.test(form.password) || !/[0-9]/.test(form.password)){toast('A senha precisa de ao menos uma letra e um número.','error');return;}
+    if (isWeakPassword(form.password)){toast('Essa senha é muito comum. Escolha outra.','error');return;}
     setLoading(true);
     try {
       const email = `${form.username}@singlevault.local`;

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { isWeakPassword } from '../utils.js';
 import { PrivacyLink } from '../components/Privacy.jsx';
 
 export default function Register({ onNavigateToLogin }) {
@@ -16,6 +17,8 @@ export default function Register({ onNavigateToLogin }) {
     if (form.password !== form.password2) { setError('As senhas não conferem.'); return; }
     if (form.password.length < 8) { setError('A senha deve ter pelo menos 8 caracteres.'); return; }
     if (!/[a-zA-Z]/.test(form.password) || !/[0-9]/.test(form.password)) { setError('Use ao menos uma letra e um número na senha.'); return; }
+    if (isWeakPassword(form.password)) { setError('Essa senha é muito comum e fácil de adivinhar. Escolha outra.'); return; }
+    if (form.username && form.password.toLowerCase().includes(form.username.toLowerCase())) { setError('A senha não pode conter o seu nome de usuário.'); return; }
     if (!aceite) { setError('É preciso aceitar a Política de Privacidade para criar a conta.'); return; }
     setLoading(true);
     try {

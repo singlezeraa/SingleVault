@@ -29,3 +29,24 @@ export const CATS = {
 };
 
 export const REC_TYPES = { salario: '💼', freelance: '🧑‍💻', investimento: '📈', bonus: '🎁', outro: '💰' };
+
+// ─── Segurança: bloqueio de senhas óbvias / comuns ──────────────────
+const SENHAS_COMUNS = new Set([
+  '12345678','123456789','1234567890','123123123','112233','11223344',
+  'password','password1','password123','passw0rd','senha123','senha1234',
+  'senha12345','minhasenha','mudar123','trocar123','teste123','teste1234',
+  'qwerty123','qwertyuiop','1q2w3e4r','1qaz2wsx','admin123','adminadmin',
+  'abc12345','abcd1234','a1b2c3d4','iloveyou','master123','root1234',
+  'brasil123','brasil2024','brasil2025','flamengo1','corinthians1','saopaulo1',
+  'familia123','deus1234','deusefiel','jesus123','amor1234','gabriel1',
+  'maria123','joao1234','11111111','00000000','00000001','sunshine1',
+]);
+
+// Retorna true se a senha for facilmente adivinhável.
+export const isWeakPassword = (pw) => {
+  const p = (pw || '').toLowerCase();
+  if (SENHAS_COMUNS.has(p)) return true;
+  if (/^(.)\1+$/.test(p)) return true;                 // um único caractere repetido
+  if (/^(0123456789|123456789|12345678|87654321|abcdefgh|qwertyui)/.test(p)) return true; // sequências
+  return false;
+};
