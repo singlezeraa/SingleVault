@@ -3,12 +3,13 @@ import {
   getFixos, addFixo, deleteFixo, applyFixosToMonth,
   getParcelados, addParcelado, deleteParcelado,
   getReceitas, getGastos,
+  getOrcamentos, upsertOrcamento, deleteOrcamento,
   getUsuarios, updateUsuario, deleteUsuario
 } from '../data.js';
 import { supabase } from '../supabase.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { fmt, fmtDate, todayStr, CATS, curMonthKey, addMonths, monthLabel } from '../utils.js';
-import { ConfirmModal, useToast } from '../components/UI.jsx';
+import { ConfirmModal, useToast, MoneyInput } from '../components/UI.jsx';
 
 // ─── FIXOS ───────────────────────────────────────────────────
 export function Fixos({ activeMonth }) {
@@ -52,7 +53,7 @@ export function Fixos({ activeMonth }) {
         <div className="panel-header"><h2>Cadastrar Gasto Fixo</h2><span className="panel-hint">Lançado automaticamente todo mês no dia indicado</span></div>
         <form className="form-grid" onSubmit={submit}>
           <div className="form-group"><label>Descrição</label><input value={form.descricao} onChange={f('descricao')} placeholder="Ex: Netflix, Aluguel..." required /></div>
-          <div className="form-group"><label>Valor (R$)</label><input type="number" value={form.valor} onChange={f('valor')} placeholder="0,00" min="0" step="0.01" required /></div>
+          <div className="form-group"><label>Valor (R$)</label><MoneyInput value={form.valor} onChange={v => setForm(p => ({ ...p, valor: v }))} required /></div>
           <div className="form-group"><label>Categoria</label>
             <select value={form.categoria} onChange={f('categoria')}>
               {Object.entries(CATS).map(([k,c]) => <option key={k} value={k}>{c.emoji} {c.label}</option>)}
@@ -152,7 +153,7 @@ export function Parcelados({ activeMonth }) {
         <div className="panel-header"><h2>Cadastrar Gasto Parcelado</h2><span className="panel-hint">A parcela é lançada automaticamente a cada mês</span></div>
         <form className="form-grid" onSubmit={submit}>
           <div className="form-group"><label>Descrição</label><input value={form.descricao} onChange={f('descricao')} placeholder="Ex: TV Samsung, Notebook..." required /></div>
-          <div className="form-group"><label>Valor Total (R$)</label><input type="number" value={form.valorTotal} onChange={f('valorTotal')} placeholder="0,00" min="0" step="0.01" required /></div>
+          <div className="form-group"><label>Valor Total (R$)</label><MoneyInput value={form.valorTotal} onChange={v => setForm(p => ({ ...p, valorTotal: v }))} required /></div>
           <div className="form-group"><label>Parcelas</label>
             <select value={form.parcelas} onChange={f('parcelas')}>
               {[1,2,3,4,5,6,7,8,9,10,11,12].map(n => <option key={n} value={n}>{n}x{n===1?' (à vista)':''}</option>)}
@@ -301,11 +302,16 @@ export function Balanco({ activeMonth }) {
     toast('CSV exportado!');
   };
 
+  const exportPDF = () => window.print();
+
   return (
     <div className="page-content">
       <div className="balanco-header">
         <h2>Balanço — {monthLabel(activeMonth)}</h2>
-        <button className="btn btn-outline" onClick={exportCSV}>Exportar CSV</button>
+        <div className="balanco-actions">
+          <button className="btn btn-outline" onClick={exportCSV}>Exportar CSV</button>
+          <button className="btn btn-outline" onClick={exportPDF}>Exportar PDF</button>
+        </div>
       </div>
       <div className="cards-grid cards-grid-3">
         <div className="card card-income"><div className="card-label">Total de Entradas</div><div className="card-value">{fmt(rec)}</div></div>
@@ -327,6 +333,80 @@ export function Balanco({ activeMonth }) {
           }
         </section>
       </div>
+    </div>
+  );
+}
+
+// ─── ORÇAMENTO (metas por categoria) ─────────────────────────
+export function Orcamento({ activeMonth }) {
+  const { user } = useAuth();
+  const toast = useToast();
+  const [orcs, setOrcs] = useState([]);
+  const [gastos, setGastos] = useState([]);
+  const [limites, setLimites] = useState({});
+  const [loading, setLoading] = useState(false);
+
+  const load = async () => {
+    const [o, g] = await Promise.all([getOrcamentos(), getGastos(activeMonth)]);
+    setOrcs(o); setGastos(g);
+    setLimites(Object.fromEntries(o.map(x => [x.categoria, String(x.limite)])));
+  };
+  useEffect(() => { load(); }, [activeMonth]);
+
+  const gastoPorCat = {};
+  gastos.forEach(g => { gastoPorCat[g.categoria] = (gastoPorCat[g.categoria] || 0) + g.valor; });
+
+  const save = async (cat) => {
+    const val = parseFloat(limites[cat]);
+    if (isNaN(val) || val < 0) { toast('Informe um valor válido.', 'error'); return; }
+    setLoading(true);
+    try { await upsertOrcamento(user.id, cat, val); await load(); toast('Orçamento salvo!'); }
+    catch { toast('Erro ao salvar. Rodou o features_v2.sql no Supabase?', 'error'); }
+    finally { setLoading(false); }
+  };
+
+  const clear = async (cat) => {
+    const o = orcs.find(x => x.categoria === cat);
+    if (o) { await deleteOrcamento(o.id); }
+    setLimites(p => { const n = { ...p }; delete n[cat]; return n; });
+    await load(); toast('Orçamento removido.');
+  };
+
+  const totalLimite = orcs.reduce((s, o) => s + Number(o.limite), 0);
+  const totalGasto = orcs.reduce((s, o) => s + (gastoPorCat[o.categoria] || 0), 0);
+
+  return (
+    <div className="page-content">
+      <section className="panel">
+        <div className="panel-header">
+          <h2>Orçamento por Categoria — {monthLabel(activeMonth)}</h2>
+          {totalLimite > 0 && <div className="total-badge">{fmt(totalGasto)} / {fmt(totalLimite)}</div>}
+        </div>
+        <p className="panel-hint" style={{ marginBottom: 16 }}>Defina um limite mensal por categoria. A barra fica amarela ao passar de 80% e vermelha ao estourar.</p>
+        <div className="budget-list">
+          {Object.entries(CATS).map(([k, c]) => {
+            const lim = parseFloat(limites[k]) || 0;
+            const spent = gastoPorCat[k] || 0;
+            const pct = lim > 0 ? Math.min(spent / lim * 100, 100) : 0;
+            const over = lim > 0 && spent > lim;
+            const clr = over ? 'var(--red)' : pct > 80 ? 'var(--amber)' : 'var(--green)';
+            return (
+              <div key={k} className="budget-item">
+                <div className="budget-item-head">
+                  <span className="budget-name">{c.emoji} {c.label}</span>
+                  {lim > 0 && <span className={`budget-pct ${over ? 'over' : ''}`}>{fmt(spent)} / {fmt(lim)}{over ? ' ⚠️' : ''}</span>}
+                </div>
+                {lim > 0 && <div className="budget-track"><div className="budget-fill" style={{ width: `${pct}%`, background: clr }} /></div>}
+                <div className="budget-item-edit">
+                  <MoneyInput value={limites[k] ?? ''} onChange={v => setLimites(p => ({ ...p, [k]: v }))} placeholder="Sem limite" />
+                  <button className="btn btn-primary btn-sm" onClick={() => save(k)} disabled={loading}>Salvar</button>
+                  {orcs.some(o => o.categoria === k) && <button className="btn btn-outline btn-sm" onClick={() => clear(k)}>Limpar</button>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

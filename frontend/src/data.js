@@ -158,6 +158,58 @@ async function applyParcelaToMonth(userId, p, monthKey, i) {
   });
 }
 
+// ─── RECEITAS FIXAS (recorrentes) ───────────────────────────
+
+export async function getReceitasFixas() {
+  const { data } = await supabase.from('receitas_fixas').select('*').order('created_at');
+  return data || [];
+}
+
+export async function addReceitaFixa(userId, r) {
+  const { data } = await supabase.from('receitas_fixas').insert({
+    user_id: userId, descricao: r.descricao, valor: r.valor, tipo: r.tipo, dia: r.dia
+  }).select().single();
+  await applyReceitaFixaToMonth(userId, data, currentMonth());
+  return data;
+}
+
+export async function deleteReceitaFixa(id) {
+  const now = currentMonth();
+  await supabase.from('receitas_fixas').delete().eq('id', id);
+  await supabase.from('receitas').delete().eq('receita_fixa_id', id).gte('data', `${now}-01`);
+}
+
+async function applyReceitaFixaToMonth(userId, r, monthKey) {
+  const { data: existe } = await supabase.from('receitas').select('id').eq('receita_fixa_id', r.id).like('data', `${monthKey}%`).maybeSingle();
+  if (existe) return;
+  const [y, mo] = monthKey.split('-').map(Number);
+  const maxDia = new Date(y, mo, 0).getDate();
+  const dia = Math.min(r.dia, maxDia);
+  await supabase.from('receitas').insert({
+    user_id: userId, descricao: r.descricao, valor: r.valor,
+    data: `${monthKey}-${String(dia).padStart(2, '0')}`, tipo: r.tipo,
+    obs: 'Receita recorrente automática', receita_fixa_id: r.id
+  });
+}
+
+// ─── ORÇAMENTOS (metas por categoria) ───────────────────────
+
+export async function getOrcamentos() {
+  const { data } = await supabase.from('orcamentos').select('*');
+  return data || [];
+}
+
+export async function upsertOrcamento(userId, categoria, limite) {
+  const { data } = await supabase.from('orcamentos')
+    .upsert({ user_id: userId, categoria, limite }, { onConflict: 'user_id,categoria' })
+    .select().single();
+  return data;
+}
+
+export async function deleteOrcamento(id) {
+  await supabase.from('orcamentos').delete().eq('id', id);
+}
+
 // ─── AUTO APPLY ─────────────────────────────────────────────
 
 export async function autoApply(userId, monthKey) {
@@ -169,6 +221,8 @@ export async function autoApply(userId, monthKey) {
       if (addMonths(p.mes_inicio, i) === monthKey) await applyParcelaToMonth(userId, p, monthKey, i);
     }
   }
+  const receitasFixas = await getReceitasFixas();
+  for (const r of receitasFixas) await applyReceitaFixaToMonth(userId, r, monthKey);
 }
 
 // ─── USUÁRIOS (admin) ───────────────────────────────────────

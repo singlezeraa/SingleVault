@@ -48,3 +48,60 @@ export function ConfirmModal({ open, title, message, onConfirm, onCancel, confir
 export function Spinner() {
   return <div className="loading-center"><div className="spinner" /></div>;
 }
+
+// ─── SKELETON (loading) ──────────────────────────────────────
+
+export function Skeleton({ h = 16, w = '100%', r = 8, style }) {
+  return <div className="skeleton" style={{ height: h, width: w, borderRadius: r, ...style }} />;
+}
+
+// ─── TEMA (claro / escuro) ───────────────────────────────────
+
+const ThemeContext = createContext(null);
+
+export function ThemeProvider({ children }) {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'dark');
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('sv-theme', theme);
+    const meta = document.querySelector('meta[name="theme-color"]:not([media])');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#6c8fff' : '#0d0f14');
+  }, [theme]);
+  const toggle = () => setTheme(t => (t === 'light' ? 'dark' : 'light'));
+  return <ThemeContext.Provider value={{ theme, toggle }}>{children}</ThemeContext.Provider>;
+}
+
+export const useTheme = () => useContext(ThemeContext);
+
+// ─── MONEYINPUT (mascara de moeda BRL) ───────────────────────
+// Exibe "R$ 1.234,56" enquanto digita, mas entrega ao onChange uma string
+// numerica simples ("1234.56") — compativel com parseFloat nos formularios.
+
+const fmtDecimal = n => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+const showMoney = v => {
+  const n = v === '' || v == null ? NaN : parseFloat(v);
+  return isNaN(n) ? '' : 'R$ ' + fmtDecimal(n);
+};
+
+export function MoneyInput({ value, onChange, ...props }) {
+  const [display, setDisplay] = useState(() => showMoney(value));
+
+  useEffect(() => {
+    const curDigits = display.replace(/\D/g, '');
+    const cur = curDigits ? parseInt(curDigits, 10) / 100 : NaN;
+    const ext = value === '' || value == null ? NaN : parseFloat(value);
+    if (isNaN(ext) ? display !== '' : Math.abs((cur || 0) - ext) > 0.005) {
+      setDisplay(showMoney(value));
+    }
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handle = e => {
+    const digits = e.target.value.replace(/\D/g, '');
+    if (!digits) { setDisplay(''); onChange(''); return; }
+    const num = parseInt(digits, 10) / 100;
+    setDisplay('R$ ' + fmtDecimal(num));
+    onChange(String(num));
+  };
+
+  return <input inputMode="decimal" value={display} onChange={handle} placeholder="R$ 0,00" {...props} />;
+}

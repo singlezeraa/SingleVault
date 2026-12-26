@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
-import { ToastProvider } from './components/UI.jsx';
+import { ToastProvider, ThemeProvider } from './components/UI.jsx';
 import { Spinner } from './components/UI.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import Login from './pages/Login.jsx';
@@ -8,14 +8,14 @@ import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Receitas from './pages/Receitas.jsx';
 import Gastos from './pages/Gastos.jsx';
-import { Fixos, Parcelados, Historico, Balanco, Usuarios } from './pages/OtherPages.jsx';
+import { Fixos, Parcelados, Historico, Balanco, Usuarios, Orcamento } from './pages/OtherPages.jsx';
 import { autoApply, getReceitas, getGastos } from './data.js';
 import { curMonthKey, monthLabel, monthKey } from './utils.js';
 
 const PAGE_NAMES = {
   dashboard: 'Dashboard', receitas: 'Receitas', gastos: 'Lançar Gastos',
-  parcelados: 'Parcelados', fixos: 'Gastos Fixos', historico: 'Histórico',
-  balanco: 'Balanço Mensal', usuarios: 'Gestão de Usuários',
+  parcelados: 'Parcelados', fixos: 'Gastos Fixos', orcamento: 'Orçamento',
+  historico: 'Histórico', balanco: 'Balanço Mensal', usuarios: 'Gestão de Usuários',
 };
 
 function AppInner() {
@@ -96,6 +96,7 @@ function AppInner() {
       case 'gastos':     return <Gastos activeMonth={activeMonth} />;
       case 'parcelados': return <Parcelados activeMonth={activeMonth} />;
       case 'fixos':      return <Fixos activeMonth={activeMonth} />;
+      case 'orcamento':  return <Orcamento activeMonth={activeMonth} />;
       case 'historico':  return <Historico />;
       case 'balanco':    return <Balanco activeMonth={activeMonth} />;
       case 'usuarios':   return isAdmin() ? <Usuarios currentUserId={user.id} /> : null;
@@ -146,10 +147,12 @@ function AppInner() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <ToastProvider>
-        <AppInner />
-      </ToastProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <ToastProvider>
+          <AppInner />
+        </ToastProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

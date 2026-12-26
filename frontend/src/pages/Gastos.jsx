@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getGastos, addGasto, updateGasto, deleteGasto } from '../data.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { fmt, fmtDate, todayStr, CATS } from '../utils.js';
-import { ConfirmModal, useToast } from '../components/UI.jsx';
+import { ConfirmModal, useToast, MoneyInput } from '../components/UI.jsx';
 
 const emptyForm = () => ({ descricao:'', valor:'', data:todayStr(), categoria:'alimentacao', tipo:'variavel', pagamento:'debito', obs:'' });
 
@@ -11,6 +11,9 @@ export default function Gastos({ activeMonth }) {
   const toast = useToast();
   const [list, setList] = useState([]);
   const [filtro, setFiltro] = useState('');
+  const [busca, setBusca] = useState('');
+  const [pagFiltro, setPagFiltro] = useState('');
+  const [ordem, setOrdem] = useState('data-desc');
   const [del, setDel] = useState(null);
   const [editId, setEditId] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -82,7 +85,20 @@ export default function Gastos({ activeMonth }) {
   };
 
   const f = k => e => setForm(p => ({ ...p, [k]: e.target.value }));
-  const filtered = list.filter(g => !filtro || g.categoria === filtro);
+
+  const q = busca.trim().toLowerCase();
+  const sorters = {
+    'data-desc':  (a, b) => (a.data < b.data ? 1 : -1),
+    'data-asc':   (a, b) => (a.data > b.data ? 1 : -1),
+    'valor-desc': (a, b) => b.valor - a.valor,
+    'valor-asc':  (a, b) => a.valor - b.valor,
+  };
+  const filtered = list
+    .filter(g => !filtro || g.categoria === filtro)
+    .filter(g => !pagFiltro || g.pagamento === pagFiltro)
+    .filter(g => !q || g.descricao.toLowerCase().includes(q) || (g.obs || '').toLowerCase().includes(q))
+    .sort(sorters[ordem]);
+  const totalFiltrado = filtered.reduce((s, g) => s + g.valor, 0);
 
   return (
     <div className="page-content">
@@ -91,7 +107,7 @@ export default function Gastos({ activeMonth }) {
         <div className="panel-header"><h2>{editId ? 'Editar Gasto' : 'Lançar Gasto'}</h2></div>
         <form className="form-grid" onSubmit={submit}>
           <div className="form-group"><label>Descrição</label><input ref={descRef} value={form.descricao} onChange={f('descricao')} placeholder="Ex: Mercado, Academia..." required /></div>
-          <div className="form-group"><label>Valor (R$)</label><input type="number" value={form.valor} onChange={f('valor')} placeholder="0,00" min="0" step="0.01" required /></div>
+          <div className="form-group"><label>Valor (R$)</label><MoneyInput value={form.valor} onChange={v => setForm(p => ({ ...p, valor: v }))} required /></div>
           <div className="form-group"><label>Data</label><input type="date" value={form.data} onChange={f('data')} required /></div>
           <div className="form-group"><label>Categoria</label>
             <select value={form.categoria} onChange={f('categoria')}>
@@ -119,16 +135,29 @@ export default function Gastos({ activeMonth }) {
       <section className="panel">
         <div className="panel-header">
           <h2>Gastos do Mês</h2>
-          <div className="filter-bar">
-            <select className="filter-select" value={filtro} onChange={e => setFiltro(e.target.value)}>
-              <option value="">Todas categorias</option>
-              {Object.entries(CATS).map(([k,c]) => <option key={k} value={k}>{c.label}</option>)}
-            </select>
-          </div>
+          {filtered.length > 0 && <div className="total-badge">{filtered.length} · {fmt(totalFiltrado)}</div>}
         </div>
-        {filtered.length === 0 ? <p className="empty-state">Nenhum gasto lançado.</p> :
+        <div className="toolbar">
+          <input className="search-input" value={busca} onChange={e => setBusca(e.target.value)} placeholder="🔍 Buscar por descrição ou obs..." />
+          <select className="filter-select" value={filtro} onChange={e => setFiltro(e.target.value)}>
+            <option value="">Todas categorias</option>
+            {Object.entries(CATS).map(([k,c]) => <option key={k} value={k}>{c.label}</option>)}
+          </select>
+          <select className="filter-select" value={pagFiltro} onChange={e => setPagFiltro(e.target.value)}>
+            <option value="">Todo pagamento</option>
+            <option value="debito">Débito</option><option value="credito">Crédito</option>
+            <option value="pix">PIX</option><option value="dinheiro">Dinheiro</option><option value="boleto">Boleto</option>
+          </select>
+          <select className="filter-select" value={ordem} onChange={e => setOrdem(e.target.value)}>
+            <option value="data-desc">Mais recentes</option>
+            <option value="data-asc">Mais antigos</option>
+            <option value="valor-desc">Maior valor</option>
+            <option value="valor-asc">Menor valor</option>
+          </select>
+        </div>
+        {filtered.length === 0 ? <p className="empty-state">Nenhum gasto encontrado.</p> :
           <div className="tx-list">
-            {[...filtered].sort((a,b)=>b.data>a.data?1:-1).map(g => {
+            {filtered.map(g => {
               const c = CATS[g.categoria] || CATS.outros;
               const bc = g.tipo==='parcelado'?'badge-parcela':g.tipo==='fixo'?'badge-fixo':'badge-variavel';
               const ic = g.tipo==='parcelado'?'parcela':'expense';

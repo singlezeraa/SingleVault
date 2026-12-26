@@ -366,3 +366,75 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); min-
 ::-webkit-scrollbar { width:5px; }
 ::-webkit-scrollbar-track { background:transparent; }
 ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+/* ═══════════════ TEMA CLARO ═══════════════ */
+:root[data-theme="light"] {
+  --bg: #f4f6fb; --bg2: #ffffff; --bg3: #eef1f7; --bg4: #e4e9f3;
+  --border: rgba(20,30,60,0.09); --border2: rgba(20,30,60,0.16);
+  --text: #1a1e28; --text2: #55607a; --text3: #8a93aa;
+  --green-dim: rgba(62,207,142,0.14); --red-dim: rgba(255,92,108,0.12);
+  --amber-dim: rgba(255,181,71,0.16); --blue-dim: rgba(108,143,255,0.14);
+  --purple-dim: rgba(167,139,250,0.14);
+  --shadow: 0 4px 24px rgba(30,41,70,0.12);
+}
+:root[data-theme="light"] .btn-primary,
+:root[data-theme="light"] .logo-icon,
+:root[data-theme="light"] .user-avatar { color:#fff; }
+
+/* ═══════════════ SKELETON ═══════════════ */
+.skeleton { background:linear-gradient(90deg,var(--bg3) 25%,var(--bg4) 50%,var(--bg3) 75%); background-size:200% 100%; animation:shimmer 1.3s infinite; }
+@keyframes shimmer { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
+
+/* ═══════════════ TEMA TOGGLE (sidebar) ═══════════════ */
+.theme-toggle { display:flex; align-items:center; gap:8px; width:100%; justify-content:center; background:var(--bg3); border:1px solid var(--border2); color:var(--text2); padding:9px 12px; border-radius:var(--radius-sm); font-family:var(--font); font-size:12.5px; font-weight:500; cursor:pointer; margin-bottom:14px; transition:all .15s; }
+.theme-toggle:hover { color:var(--text); border-color:var(--accent); }
+
+/* ═══════════════ INSIGHTS ═══════════════ */
+.insights { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px; }
+.insight-chip { background:var(--bg2); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:var(--radius-sm); padding:10px 14px; font-size:13px; color:var(--text); flex:1; min-width:220px; }
+
+/* ═══════════════ DELTA (comparativo) ═══════════════ */
+.delta { font-size:12px; font-weight:500; }
+.delta.up { color:var(--red); } .delta.down { color:var(--green); } .delta.neutral { color:var(--text3); }
+
+/* ═══════════════ GRÁFICO DE EVOLUÇÃO ═══════════════ */
+.trend-svg { width:100%; height:auto; display:block; }
+.trend-label { fill:var(--text3); font-size:11px; font-family:var(--mono); }
+.legend { font-size:12px; color:var(--text2); display:flex; align-items:center; gap:6px; }
+.legend-dot { display:inline-block; width:10px; height:10px; border-radius:3px; }
+
+/* ═══════════════ TOOLBAR / BUSCA (Gastos) ═══════════════ */
+.toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.search-input { flex:1; min-width:180px; background:var(--bg3); border:1px solid var(--border2); color:var(--text); padding:8px 12px; border-radius:var(--radius-sm); font-family:var(--font); font-size:13px; outline:none; transition:border .15s; }
+.search-input:focus { border-color:var(--accent); }
+.search-input::placeholder { color:var(--text3); }
+
+/* ═══════════════ ORÇAMENTO ═══════════════ */
+.budget-list { display:flex; flex-direction:column; gap:18px; }
+.budget-item { border-bottom:1px solid var(--border); padding-bottom:16px; }
+.budget-item:last-child { border-bottom:none; padding-bottom:0; }
+.budget-item-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.budget-item-edit { display:flex; gap:8px; align-items:center; margin-top:10px; }
+.budget-item-edit input { flex:1; max-width:220px; background:var(--bg3); border:1px solid var(--border2); color:var(--text); padding:9px 12px; border-radius:var(--radius-sm); font-family:var(--font); font-size:14px; outline:none; }
+.budget-item-edit input:focus { border-color:var(--accent); }
+.budget-pct.over { color:var(--red); font-weight:600; }
+
+/* ═══════════════ BALANÇO (ações) ═══════════════ */
+.balanco-actions { display:flex; gap:10px; }
+
+/* ═══════════════ IMPRESSÃO / PDF ═══════════════ */
+@media print {
+  .sidebar, .sidebar-backdrop, .menu-toggle, .topbar-right, .toolbar,
+  .balanco-actions, .theme-toggle, .btn, .tx-actions { display:none !important; }
+  .main { margin-left:0 !important; }
+  .app-layout { display:block; }
+  body, .panel, .card { background:#fff !important; color:#000 !important; box-shadow:none !important; }
+  .panel, .card { border:1px solid #ccc !important; break-inside:avoid; }
+  @page { margin:1.5cm; }
+}
+
+@media (max-width:768px) {
+  .insight-chip { min-width:100%; }
+  .budget-item-edit input { max-width:none; }
+  .search-input { min-width:100%; }
+}

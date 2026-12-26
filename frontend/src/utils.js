@@ -5,6 +5,10 @@ export const monthLabel = key => { const [y, m] = key.split('-'); return `${['Ja
 export const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 export const curMonthKey = () => { const d = new Date(); return monthKey(d.getFullYear(), d.getMonth()+1); };
 export const addMonths = (key, n) => { let [y, m] = key.split('-').map(Number); m += n; while(m > 12){ m -= 12; y++; } return monthKey(y, m); };
+// Desloca meses em qualquer direcao (aceita n negativo).
+export const shiftMonth = (key, n) => { const [y, m] = key.split('-').map(Number); const idx = y * 12 + (m - 1) + n; return monthKey(Math.floor(idx / 12), (idx % 12) + 1); };
+export const lastNMonths = (key, n) => Array.from({ length: n }, (_, i) => shiftMonth(key, -(n - 1 - i)));
+export const monthShort = key => ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][+key.split('-')[1] - 1];
 
 export const CATS = {
   alimentacao: { emoji: '🍔', label: 'Alimentação',        color: '#ff8c42' },
