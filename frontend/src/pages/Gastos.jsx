@@ -16,6 +16,7 @@ export default function Gastos({ activeMonth }) {
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState(emptyForm());
   const formRef = useRef(null);
+  const descRef = useRef(null);
 
   const load = () => getGastos(activeMonth).then(setList);
 
@@ -61,6 +62,25 @@ export default function Gastos({ activeMonth }) {
     catch (err) { toast(err.message || 'Erro ao excluir.', 'error'); setDel(null); }
   };
 
+  const duplicate = g => {
+    setEditId(null);
+    setForm({
+      descricao: g.descricao,
+      valor: String(g.valor),
+      data: g.data,
+      categoria: g.categoria,
+      tipo: g.tipo === 'parcelado' ? 'variavel' : g.tipo,
+      pagamento: g.pagamento,
+      obs: g.obs || '',
+    });
+    toast('Gasto copiado! Ajuste nome, tipo e valor.');
+    requestAnimationFrame(() => {
+      descRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      descRef.current?.focus();
+      descRef.current?.select();
+    });
+  };
+
   const f = k => e => setForm(p => ({ ...p, [k]: e.target.value }));
   const filtered = list.filter(g => !filtro || g.categoria === filtro);
 
@@ -70,7 +90,7 @@ export default function Gastos({ activeMonth }) {
       <section className="panel form-panel" ref={formRef}>
         <div className="panel-header"><h2>{editId ? 'Editar Gasto' : 'Lançar Gasto'}</h2></div>
         <form className="form-grid" onSubmit={submit}>
-          <div className="form-group"><label>Descrição</label><input value={form.descricao} onChange={f('descricao')} placeholder="Ex: Mercado, Academia..." required /></div>
+          <div className="form-group"><label>Descrição</label><input ref={descRef} value={form.descricao} onChange={f('descricao')} placeholder="Ex: Mercado, Academia..." required /></div>
           <div className="form-group"><label>Valor (R$)</label><input type="number" value={form.valor} onChange={f('valor')} placeholder="0,00" min="0" step="0.01" required /></div>
           <div className="form-group"><label>Data</label><input type="date" value={form.data} onChange={f('data')} required /></div>
           <div className="form-group"><label>Categoria</label>
@@ -122,6 +142,7 @@ export default function Gastos({ activeMonth }) {
                   </div>
                   <div className={`tx-amount ${ic}`}>- {fmt(g.valor)}</div>
                   <div className="tx-actions">
+                    <button className="tx-duplicate" onClick={() => duplicate(g)} title="Duplicar gasto">⎘</button>
                     {!auto && <>
                       <button className="tx-edit" onClick={() => startEdit(g)} title="Editar gasto">✎</button>
                       <button className="tx-delete" onClick={() => setDel(g.id)} title="Excluir gasto">✕</button>

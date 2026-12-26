@@ -155,6 +155,9 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); min-
 .tx-edit:hover { background:var(--blue-dim); color:var(--accent); }
 .tx-item.editing { background:var(--blue-dim); box-shadow:inset 2px 0 0 var(--accent); }
 .tx-item.editing .tx-edit { opacity:1; color:var(--accent); }
+.tx-duplicate { background:transparent; border:none; color:var(--accent); cursor:pointer; padding:4px 6px; border-radius:6px; font-size:16px; opacity:.6; transition:all .15s; }
+.tx-item:hover .tx-duplicate { opacity:1; }
+.tx-duplicate:hover { background:var(--blue-dim); color:var(--accent); }
 
 /* CHART */
 .chart-area { min-height:120px; }
